@@ -1,0 +1,10 @@
+.env
+.env.Flyrank
+.git
+.venv
+venv
+__pycache__
+*.pyc
+tasks.db
+commit-links.txt
+.task
