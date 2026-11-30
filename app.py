@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import contextmanager
 from flask import Flask, jsonify, request
 from flasgger import Swagger
+from db import init_db as init_postgres
 
 app = Flask(__name__)
 swagger = Swagger(app)
@@ -48,7 +49,7 @@ def init_db():
 
 init_db()
 
-
+init_postgres()
 @app.route('/')
 def home():
     """

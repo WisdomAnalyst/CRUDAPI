@@ -24,3 +24,7 @@ __pycache__/
 
 # Secrets: never commit
 .env
+
+# Env files: ignore real secrets, keep the Flyrank template
+.env.*
+!.env.Flyrank
