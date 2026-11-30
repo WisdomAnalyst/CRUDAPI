@@ -28,3 +28,5 @@ __pycache__/
 # Env files: ignore real secrets, keep the Flyrank template
 .env.*
 !.env.Flyrank
+.task
+.task
