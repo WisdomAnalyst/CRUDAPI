@@ -34,10 +34,29 @@ def init_db():
                 )
                 """
             )
-            # Seed only when the table is empty
             cur.execute("SELECT COUNT(*) FROM tasks")
             if cur.fetchone()[0] == 0:
                 cur.executemany(
                     "INSERT INTO tasks (title, done) VALUES (%s, %s)",
                     SEED_TASKS,
                 )
+
+
+def _row_to_task(row):
+    # Turn a (id, title, done) tuple into the API shape
+    return {"id": row[0], "title": row[1], "done": row[2]}
+
+
+def list_tasks():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, title, done FROM tasks ORDER BY id")
+            return [_row_to_task(r) for r in cur.fetchall()]
+
+
+def get_task(task_id):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, title, done FROM tasks WHERE id = %s", (task_id,))
+            row = cur.fetchone()
+    return _row_to_task(row) if row else None

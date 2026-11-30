@@ -4,12 +4,13 @@ from contextlib import contextmanager
 from flask import Flask, jsonify, request
 from flasgger import Swagger
 from db import init_db as init_postgres
+import db as repo
 
 app = Flask(__name__)
 swagger = Swagger(app)
 MAX_TITLE_LENGTH = 200
 
-# Stage 0: absolute path, so tasks.db always lives next to app.py
+# Stage 0: absolute path
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasks.db')
 
 def get_conn():
@@ -118,9 +119,8 @@ def get_all_tasks():
               title: "Buy milk"
               done: false
     """
-    with db() as conn:
-        rows = conn.execute('SELECT * FROM tasks ORDER BY id').fetchall()
-    return jsonify([row_to_task(r) for r in rows]), 200
+    tasks = repo.list_tasks()
+    return jsonify(tasks), 200
   
   
 @app.route('/tasks/<int:task_id>', methods=['GET'])
@@ -158,14 +158,14 @@ def get_task(task_id):
             error:
               type: string
           example:
-            error: "Task 999 not found"
+            error: "Task not found"
     """
-    with db() as conn:
-        row = conn.execute('SELECT * FROM tasks WHERE id = ?', (task_id,)).fetchone()
-
-    if row is None:
+    task = repo.get_task(task_id)
+    if task is None:
         return jsonify({"error": "Task not found"}), 404
-    return jsonify(row_to_task(row)), 200
+    return jsonify(task), 200
+
+
 
 
 @app.route('/tasks', methods=['POST'])
