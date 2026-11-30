@@ -60,3 +60,33 @@ def get_task(task_id):
             cur.execute("SELECT id, title, done FROM tasks WHERE id = %s", (task_id,))
             row = cur.fetchone()
     return _row_to_task(row) if row else None
+
+
+def create_task(title, done=False):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            # RETURNING hands back the new row, including its id
+            cur.execute(
+                "INSERT INTO tasks (title, done) VALUES (%s, %s) RETURNING id, title, done",
+                (title, done),
+            )
+            return _row_to_task(cur.fetchone())
+
+
+def update_task(task_id, title, done):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE tasks SET title = %s, done = %s WHERE id = %s RETURNING id, title, done",
+                (title, done, task_id),
+            )
+            row = cur.fetchone()
+    return _row_to_task(row) if row else None
+
+
+def delete_task(task_id):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM tasks WHERE id = %s", (task_id,))
+            # rowcount is 1 if a row was deleted, 0 if the id did not exist
+            return cur.rowcount == 1

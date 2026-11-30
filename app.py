@@ -234,10 +234,8 @@ def create_task():
     if len(title) > MAX_TITLE_LENGTH:
         return jsonify({"error": f"Title must be {MAX_TITLE_LENGTH} characters or fewer"}), 400
 
-    with db() as conn:
-        cursor = conn.execute('INSERT INTO tasks (title, done) VALUES (?, ?)', (title, 0))
-        new_id = cursor.lastrowid
-    return jsonify({"id": new_id, "title": title, "done": False}), 201
+    task = repo.create_task(title, False)
+    return jsonify(task), 201
 
 @app.route('/tasks/<int:task_id>', methods=['PUT'])
 def update_task(task_id):
@@ -299,34 +297,31 @@ def update_task(task_id):
           example:
             error: "Task 999 not found"
     """
-    with db() as conn:
-        row = conn.execute('SELECT id, title, done FROM tasks WHERE id = ?', (task_id,)).fetchone()
-        if row is None:
-            return jsonify({"error": f"Task {task_id} not found"}), 404
+    current = repo.get_task(task_id)
+    if current is None:
+        return jsonify({"error": "Task not found"}), 404
 
-        data = request.get_json(silent=True)
-        if not data or not isinstance(data, dict):
-            return jsonify({"error": "Request body must be JSON"}), 400
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"error": "Request body must be JSON"}), 400
 
-        new_title = row['title']
-        new_done = bool(row['done'])
+    # Partial update: start from the current values, change only what was sent
+    new_title = current["title"]
+    new_done = current["done"]
 
-        if 'title' in data:
-            title = data['title']
-            if not isinstance(title, str) or not title.strip():
-                return jsonify({"error": "Title cannot be empty or whitespace"}), 400
-            new_title = title.strip()
+    if 'title' in data:
+        title = data['title']
+        if not isinstance(title, str) or not title.strip():
+            return jsonify({"error": "Title cannot be empty or whitespace"}), 400
+        new_title = title.strip()
 
-        if 'done' in data:
-            if not isinstance(data['done'], bool):
-                return jsonify({"error": "Done must be a boolean (true/false)"}), 400
-            new_done = data['done']
+    if 'done' in data:
+        if not isinstance(data['done'], bool):
+            return jsonify({"error": "Done must be a boolean (true/false)"}), 400
+        new_done = data['done']
 
-        conn.execute(
-            'UPDATE tasks SET title = ?, done = ? WHERE id = ?',
-            (new_title, int(new_done), task_id),
-        )
-    return jsonify({'id': task_id, 'title': new_title, 'done': new_done}), 200
+    task = repo.update_task(task_id, new_title, new_done)
+    return jsonify(task), 200
 
 
 @app.route('/tasks/<int:task_id>', methods=['DELETE'])
@@ -353,11 +348,8 @@ def delete_task(task_id):
           example:
             error: "Task 999 not found"
     """
-    with db() as conn:
-        row = conn.execute('SELECT id FROM tasks WHERE id = ?', (task_id,)).fetchone()
-        if row is None:
-            return jsonify({"error": f"Task {task_id} not found"}), 404
-        conn.execute('DELETE FROM tasks WHERE id = ?', (task_id,))
+    if not repo.delete_task(task_id):
+            return jsonify({"error": "Task not found"}), 404
     return '', 204
 
 
