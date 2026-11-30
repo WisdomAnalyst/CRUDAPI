@@ -21,3 +21,6 @@ tasks.db
 .venv/
 tasks.db
 __pycache__/
+
+# Secrets: never commit
+.env

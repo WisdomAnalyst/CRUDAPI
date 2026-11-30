@@ -75,3 +75,15 @@ Project Structure
 app.py: The API routes and database code
 requirements.txt: The Python packages the project needs
 screenshots/: Images for this README
+
+
+## Run the database (Stage 0)
+
+Start Postgres 17 in Docker. The host port is 5433 because a local PostgreSQL service already uses 5432.
+
+Git Bash needs the `MSYS_NO_PATHCONV=1` prefix. Other shells can drop it.
+
+```bash
+MSYS_NO_PATHCONV=1 docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks \
+  -p 5433:5432 -v taskdata:/var/lib/postgresql/data -d postgres:17
+```
