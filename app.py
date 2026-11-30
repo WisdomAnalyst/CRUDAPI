@@ -92,7 +92,10 @@ def health():
             status:
               type: string
     """
-    return jsonify({"status": "ok"})
+    db_ok = repo.ping_db()
+    if db_ok:
+        return jsonify({"status": "ok", "db": "ok"}), 200
+    return jsonify({"status": "degraded", "db": "error"}), 503
 
 
 @app.route('/tasks', methods=['GET'])

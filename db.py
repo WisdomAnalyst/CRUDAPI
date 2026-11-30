@@ -90,3 +90,16 @@ def delete_task(task_id):
             cur.execute("DELETE FROM tasks WHERE id = %s", (task_id,))
             # rowcount is 1 if a row was deleted, 0 if the id did not exist
             return cur.rowcount == 1
+        
+        
+        
+def ping_db():
+    # Returns True only if the database answers SELECT 1
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+                cur.fetchone()
+        return True
+    except Exception:
+        return False
