@@ -6,6 +6,8 @@ from typing import Optional
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from fastapi import Request
+from fastapi import Depends, Request, Response
+from fastapi.responses import JSONResponse
 
 load_dotenv()
 
@@ -70,26 +72,54 @@ def public_info():
     return {"message": "Welcome stranger! This info is public."}
 
 
-@app.get("/protected/profile")
-def protected_profile(request: Request):
+
+class AuthError(Exception):
+    def __init__(self, message: str):
+        self.message = message
+
+
+@app.exception_handler(AuthError)
+async def auth_error_handler(request: Request, exc: AuthError):
+    return JSONResponse(status_code=401, content={"error": exc.message})
+
+
+def get_current_user(request: Request):
+    """Reusable guard: extracts the bearer token and verifies it with Supabase."""
     header = request.headers.get("authorization", "")
     parts = header.split()
     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
-        return error(401, "Access token required")
+        raise AuthError("Access token required")
 
     token = parts[1]
     try:
-        # Network call to Supabase. It checks the signature and expiry.
         res = supabase.auth.get_user(token)
     except Exception:
-        return error(401, "Invalid or expired token")
+        raise AuthError("Invalid or expired token")
     if res is None or res.user is None:
-        return error(401, "Invalid or expired token")
+        raise AuthError("Invalid or expired token")
 
-    user = res.user
-    # Return only safe fields
+    return {"token": token, "user": res.user}
+
+
+@app.get("/protected/profile")
+def protected_profile(auth=Depends(get_current_user)):
+    user = auth["user"]
     return {
         "id": str(user.id),
         "email": user.email,
         "created_at": str(user.created_at),
     }
+
+
+@app.get("/protected/dashboard")
+def protected_dashboard(auth=Depends(get_current_user)):
+    return {"message": f"Welcome to your dashboard, {auth['user'].email}"}
+
+
+@app.post("/auth/logout", status_code=204)
+def logout(auth=Depends(get_current_user)):
+    try:
+        supabase.auth.sign_out()
+    except Exception:
+        return error(400, "Logout failed")
+    return Response(status_code=204)
