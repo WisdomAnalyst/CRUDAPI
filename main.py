@@ -5,6 +5,7 @@ from supabase import create_client, Client
 from typing import Optional
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from fastapi import Request
 
 load_dotenv()
 
@@ -62,3 +63,19 @@ def login(body: Credentials):
         "refresh_token": res.session.refresh_token,
         "token_type": "bearer",
     }
+
+
+@app.get("/public/info")
+def public_info():
+    return {"message": "Welcome stranger! This info is public."}
+
+
+@app.get("/protected/profile")
+def protected_profile(request: Request):
+    header = request.headers.get("authorization", "")
+    parts = header.split()
+    # Expect exactly: "Bearer <token>"
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+        return error(401, "Access token required")
+    # Presence only. Stage 3 will verify the token with Supabase.
+    return {"message": "Token received, not yet verified"}
