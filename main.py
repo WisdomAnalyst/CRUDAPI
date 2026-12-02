@@ -2,6 +2,9 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from supabase import create_client, Client
+from typing import Optional
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 load_dotenv()
 
@@ -18,3 +21,44 @@ app = FastAPI(title="wisakano Auth API")
 @app.get("/")
 def root():
     return {"status": "Server running, Supabase client initialized"}
+
+# signup and login routes
+class Credentials(BaseModel):
+    email: Optional[str] = None
+    password: Optional[str] = None
+
+
+def error(status: int, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": message})
+
+
+@app.post("/auth/signup", status_code=201)
+def signup(body: Credentials):
+    if not body.email or not body.password:
+        return error(400, "Email and password are required")
+    try:
+        res = supabase.auth.sign_up({"email": body.email, "password": body.password})
+    except Exception as e:
+        return error(400, str(e))
+    if res.user is None:
+        return error(400, "Signup failed")
+    return res.user.model_dump(mode="json")
+
+
+@app.post("/auth/login")
+def login(body: Credentials):
+    if not body.email or not body.password:
+        return error(400, "Email and password are required")
+    try:
+        res = supabase.auth.sign_in_with_password(
+            {"email": body.email, "password": body.password}
+        )
+    except Exception:
+        return error(401, "Invalid login credentials")
+    if res.session is None:
+        return error(401, "Invalid login credentials")
+    return {
+        "access_token": res.session.access_token,
+        "refresh_token": res.session.refresh_token,
+        "token_type": "bearer",
+    }
