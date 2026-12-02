@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from fastapi import Request
 from fastapi import Depends, Request, Response
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 load_dotenv()
 
@@ -82,15 +83,18 @@ class AuthError(Exception):
 async def auth_error_handler(request: Request, exc: AuthError):
     return JSONResponse(status_code=401, content={"error": exc.message})
 
+# auto_error=False lets us return our own JSON 401 instead of FastAPI's default
+bearer_scheme = HTTPBearer(auto_error=False)
 
-def get_current_user(request: Request):
-    """Reusable guard: extracts the bearer token and verifies it with Supabase."""
-    header = request.headers.get("authorization", "")
-    parts = header.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+):
+    """Reusable guard: reads the bearer token and verifies it with Supabase."""
+    if credentials is None or not credentials.credentials:
         raise AuthError("Access token required")
 
-    token = parts[1]
+    token = credentials.credentials
     try:
         res = supabase.auth.get_user(token)
     except Exception:
