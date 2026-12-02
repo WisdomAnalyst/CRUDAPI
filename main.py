@@ -74,8 +74,22 @@ def public_info():
 def protected_profile(request: Request):
     header = request.headers.get("authorization", "")
     parts = header.split()
-    # Expect exactly: "Bearer <token>"
     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
         return error(401, "Access token required")
-    # Presence only. Stage 3 will verify the token with Supabase.
-    return {"message": "Token received, not yet verified"}
+
+    token = parts[1]
+    try:
+        # Network call to Supabase. It checks the signature and expiry.
+        res = supabase.auth.get_user(token)
+    except Exception:
+        return error(401, "Invalid or expired token")
+    if res is None or res.user is None:
+        return error(401, "Invalid or expired token")
+
+    user = res.user
+    # Return only safe fields
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "created_at": str(user.created_at),
+    }
