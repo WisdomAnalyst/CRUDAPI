@@ -30,3 +30,8 @@ __pycache__/
 !.env.Flyrank
 .task
 .task
+.env
+tasks.db
+venv/
+__pycache__/
+books_check.json

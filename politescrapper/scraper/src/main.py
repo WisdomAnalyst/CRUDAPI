@@ -12,7 +12,10 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from schema import build_record
+try:
+    from .schema import build_record  
+except ImportError:
+    from schema import build_record  
 
 USER_AGENT = (
     "FlyRankInternshipA9/1.0 "
@@ -58,7 +61,7 @@ def fetch_html(url: str, cache_file: Path) -> str:
         return cache_file.read_text(encoding="utf-8")
 
     last_error = None
-    for attempt in (1, 2):  # one retry, and only for timeouts, connection errors, 5xx
+    for attempt in (1, 2):  
         wait_politely()
         stats["live_requests"] += 1
         try:
@@ -253,8 +256,15 @@ def parse_args():
     return parser.parse_args()
 
 
-if __name__ == "__main__":
-    args = parse_args()
+def reset_run_state() -> None:
+    global _last_live_request
+    _last_live_request = None
+    stats.update({"live_requests": 0, "cache_hits": 0, "retries": 0})
+
+
+def run_pipeline(extra_urls: list[str] | None = None) -> int:
+    """Run the full scrape. Writes output files and returns an exit code (0 or 1)."""
+    reset_run_state()
     started_at = datetime.now(timezone.utc)
     t0 = time.monotonic()
     summary = {"discovered": 0, "failed_pages": [], "valid": 0, "invalid": 0, "duplicates": 0}
@@ -263,7 +273,7 @@ if __name__ == "__main__":
     try:
         books = discover_books(START_URL)
         summary["discovered"] = len(books)
-        books += [(url, START_URL) for url in args.add_url]
+        books += [(url, START_URL) for url in (extra_urls or [])]
         raw_records = collect_raw_records(books, summary["failed_pages"])
         store_records(raw_records, summary)
     except (FetchError, requests.RequestException) as exc:
@@ -273,4 +283,9 @@ if __name__ == "__main__":
     finally:
         write_run_report(started_at, t0, summary)
 
-    sys.exit(exit_code)
+    return exit_code
+
+
+if __name__ == "__main__":
+    args = parse_args()
+    sys.exit(run_pipeline(args.add_url))

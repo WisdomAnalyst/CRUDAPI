@@ -5,6 +5,10 @@ from flask import Flask, jsonify, request
 from flasgger import Swagger
 from db import init_db as init_postgres
 import db as repo
+import json
+import threading
+
+from politescrapper.scraper.src.main import OUTPUT_DIR, run_pipeline
 
 app = Flask(__name__)
 swagger = Swagger(app)
@@ -355,6 +359,89 @@ def delete_task(task_id):
             return jsonify({"error": "Task not found"}), 404
     return '', 204
 
+
+# PoliteScrapper integration 
+# Only one scrape at a time: the rate limiter and stats are module-level state.
+_scrape_lock = threading.Lock()
+
+
+def _background_scrape():
+    try:
+        run_pipeline()
+    finally:
+        _scrape_lock.release()
+
+
+@app.route('/scrape', methods=['POST'])
+def start_scrape():
+    """
+    Start a books scrape in the background
+    ---
+    responses:
+      202:
+        description: Scrape started. Poll /scrape/report for progress.
+        schema:
+          type: object
+          properties:
+            status:
+              type: string
+              example: "started"
+      409:
+        description: A scrape is already running
+        schema:
+          type: object
+          properties:
+            error:
+              type: string
+    """
+    if not _scrape_lock.acquire(blocking=False):
+        return jsonify({"error": "A scrape is already running"}), 409
+    threading.Thread(target=_background_scrape, daemon=True).start()
+    return jsonify({"status": "started"}), 202
+
+
+@app.route('/scrape/books', methods=['GET'])
+def get_scraped_books():
+    """
+    Get the books from the most recent scrape
+    ---
+    responses:
+      200:
+        description: List of scraped books
+      404:
+        description: No scrape has been run yet
+        schema:
+          type: object
+          properties:
+            error:
+              type: string
+    """
+    path = OUTPUT_DIR / "books.json"
+    if not path.exists():
+        return jsonify({"error": "No results yet. POST /scrape first."}), 404
+    return jsonify(json.loads(path.read_text(encoding="utf-8"))), 200
+
+
+@app.route('/scrape/report', methods=['GET'])
+def get_scrape_report():
+    """
+    Get the report from the most recent scrape
+    ---
+    responses:
+      200:
+        description: Run report (counts, timing, failures)
+      404:
+        description: No scrape has been run yet
+        schema:
+          type: object
+          properties:
+            error:
+              type: string
+    """
+    path = OUTPUT_DIR / "run-report.json"
+    if not path.exists():
+        return jsonify({"error": "No report yet. POST /scrape first."}), 404
+    return jsonify(json.loads(path.read_text(encoding="utf-8"))), 200
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=8000)
