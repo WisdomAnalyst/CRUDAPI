@@ -7,10 +7,11 @@ from db import init_db as init_postgres
 import db as repo
 import json
 import threading
-
 from politescrapper.scraper.src.main import OUTPUT_DIR, run_pipeline
 
 app = Flask(__name__)
+from src.routes.classify import bp as classify_bp
+app.register_blueprint(classify_bp)
 swagger = Swagger(app)
 MAX_TITLE_LENGTH = 200
 
@@ -442,6 +443,9 @@ def get_scrape_report():
     if not path.exists():
         return jsonify({"error": "No report yet. POST /scrape first."}), 404
     return jsonify(json.loads(path.read_text(encoding="utf-8"))), 200
+  
+  
+  
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=8000)
