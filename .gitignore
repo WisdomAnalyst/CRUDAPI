@@ -35,3 +35,5 @@ tasks.db
 venv/
 __pycache__/
 books_check.json
+*.bak
+logs/
