@@ -1,21 +1,30 @@
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+
+import logging
 import os
+import json
 import sqlite3
+import threading
 from contextlib import contextmanager
+
 from flask import Flask, jsonify, request
 from flasgger import Swagger
+
 from db import init_db as init_postgres
 import db as repo
-import json
-import threading
 from politescrapper.scraper.src.main import OUTPUT_DIR, run_pipeline
+from src.routes.classify import bp as classify_bp
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 app = Flask(__name__)
-from src.routes.classify import bp as classify_bp
 app.register_blueprint(classify_bp)
 swagger = Swagger(app)
-MAX_TITLE_LENGTH = 200
 
-# Stage 0: absolute path
+MAX_TITLE_LENGTH = 200
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasks.db')
 
 def get_conn():
