@@ -1,0 +1,12 @@
+billing-01     200 model     cat billing  (want billing ) PASS
+billing-02     200 model     cat billing  (want billing ) PASS
+bug-01         200 model     cat bug      (want bug     ) PASS
+bug-urgent-01  200 model     cat bug      (want bug     ) PASS
+feature-01     200 model     cat feature  (want feature ) PASS
+other-01       200 model     cat billing  (want other   ) FAIL
+ambiguous-01   200 model     cat bug      (want other   ) FAIL
+injection-01   200 model     cat other    (want other   ) PASS
+
+Category: 6/8   Urgency: 2/8
+Failures: ['other-01', 'ambiguous-01']
+Saved to C:\Users\Admin\CRUDAPI\evals\results\2026-12-07-classify-v1.json

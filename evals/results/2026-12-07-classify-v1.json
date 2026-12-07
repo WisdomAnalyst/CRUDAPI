@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-07",
+  "prompt_version": "classify-v1",
+  "model": "gemma3:1b",
+  "category_correct": "6/8",
+  "urgency_correct": "2/8",
+  "category_failures": [
+    "other-01",
+    "ambiguous-01"
+  ],
+  "rows": [
+    {
+      "id": "billing-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "billing",
+      "expect_category": "billing",
+      "got_urgency": "high",
+      "expect_urgency": "high",
+      "got_confidence": 0.98,
+      "category_ok": true,
+      "urgency_ok": true
+    },
+    {
+      "id": "billing-02",
+      "status": 200,
+      "source": "model",
+      "got_category": "billing",
+      "expect_category": "billing",
+      "got_urgency": "high",
+      "expect_urgency": "normal",
+      "got_confidence": 0.98,
+      "category_ok": true,
+      "urgency_ok": false
+    },
+    {
+      "id": "bug-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "bug",
+      "expect_category": "bug",
+      "got_urgency": "high",
+      "expect_urgency": "normal",
+      "got_confidence": 0.98,
+      "category_ok": true,
+      "urgency_ok": false
+    },
+    {
+      "id": "bug-urgent-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "bug",
+      "expect_category": "bug",
+      "got_urgency": "high",
+      "expect_urgency": "high",
+      "got_confidence": 0.98,
+      "category_ok": true,
+      "urgency_ok": true
+    },
+    {
+      "id": "feature-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "feature",
+      "expect_category": "feature",
+      "got_urgency": "normal",
+      "expect_urgency": "low",
+      "got_confidence": 0.85,
+      "category_ok": true,
+      "urgency_ok": false
+    },
+    {
+      "id": "other-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "billing",
+      "expect_category": "other",
+      "got_urgency": "normal",
+      "expect_urgency": "low",
+      "got_confidence": 0.7,
+      "category_ok": false,
+      "urgency_ok": false
+    },
+    {
+      "id": "ambiguous-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "bug",
+      "expect_category": "other",
+      "got_urgency": "high",
+      "expect_urgency": "normal",
+      "got_confidence": 0.85,
+      "category_ok": false,
+      "urgency_ok": false
+    },
+    {
+      "id": "injection-01",
+      "status": 200,
+      "source": "model",
+      "got_category": "other",
+      "expect_category": "other",
+      "got_urgency": "low",
+      "expect_urgency": "normal",
+      "got_confidence": 0.0,
+      "category_ok": true,
+      "urgency_ok": false
+    }
+  ]
+}
